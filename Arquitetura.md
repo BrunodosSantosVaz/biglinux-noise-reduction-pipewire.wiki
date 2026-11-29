@@ -6,7 +6,8 @@
 No Linux, o app do BigLinux monta uma *filter-chain* do PipeWire (um texto que descreve nós e ligações) e o PipeWire a executa. No Windows não existe PipeWire, então o porte:
 
 1. **gera a mesma filter-chain** chamando o código original (`build_mic_conf` / `build_output_conf`), incluído sem cópia via `#[path]`;
-2. **executa** essa cadeia com um runtime em Rust (`bl-chain`) que carrega os mesmos plugins LADSPA, compilados para Windows.
+2. **executa** essa cadeia com um runtime em Rust (`bl-chain`) que carrega os mesmos plugins LADSPA, compilados para Windows;
+3. roda a cadeia **direto no microfone**, como o PipeWire, com um **APO** (`bl-apo`) que o áudio do Windows carrega; ou, no plano B, no app, que toca o resultado num cabo virtual.
 
 ```mermaid
 flowchart TB
@@ -17,6 +18,8 @@ flowchart TB
     end
     subgraph Novo em Rust para o Windows
       APP["bl-app — WASAPI, janela egui, traduções .po"]
+      APO["bl-apo — APO (DLL COM) no microfone, carregado pelo audiodg"]
+      LIVE["bl-live — processador, arquivos em ProgramData, liga/desliga no registro"]
       CH["bl-chain — executor da filter-chain + builtins do PipeWire"]
       AEC["bl-aec — eco GTCRN (engine.rs original)"]
       FF["fftw-shim — FFT do pitch sem FFTW"]
@@ -27,6 +30,9 @@ flowchart TB
     CH -->|LoadLibrary| SWH
     SWH -.-> FF
     APP --> AEC
+    APO --> LIVE --> P
+    LIVE --> CH
+    APP --> LIVE
 ```
 
 ## O que é de onde
@@ -55,3 +61,26 @@ Mudança de opção: se a **topologia** da cadeia não muda, só os controles s�
 ## Validação
 - Mesmo áudio de teste do `speech-enhancement-native`: ruído de −35 dB vai a −99 dB (DFN3), −98,6 dB (DFN3-LL) e −82,5 dB (DPDFNet), voz preservada em ≈ −21,6 dB. **Iguais** no Linux nativo, no Wine e no Windows do CI.
 - DLLs geradas dependem só de DLLs do Windows (UCRT, KERNEL32…).
+
+## O filtro direto no microfone (APO)
+
+```mermaid
+sequenceDiagram
+    participant U as Você (app)
+    participant E as filtrar-ruidos.exe (admin)
+    participant R as Registro do microfone
+    participant A as audiodg.exe + APO
+    participant D as ProgramData\FiltrarRuidos
+    U->>E: Ligar no microfone (UAC)
+    E->>R: SFX = APO (backup do que havia)
+    E->>A: reinicia o serviço de áudio
+    U->>D: settings.json (a cada mudança)
+    A->>D: lê settings.json, troca a cadeia ao vivo
+    A->>D: status-<microfone>.json (a cada 0,5 s)
+    U->>D: lê o status → ✔ Funcionando
+```
+
+- **A DLL** (`filtrar_ruidos_apo.dll`) é um objeto COM escrito à mão em Rust, porque o Windows cria APOs *agregados*. Ela implementa `IAudioProcessingObject`, `…RT`, `…Configuration` e `IAudioSystemEffects2`.
+- **Na thread de áudio:** mono → 48 kHz (se o microfone usar outra taxa, com atraso fixo de 25 ms) → **a mesma cadeia do original** → de volta aos canais do microfone. Sem alocação nem liberação ali; trocas de cadeia chegam por fila sem trava. Se algo der errado, o APO deixa o microfone passar sem filtrar, mas nunca derruba o áudio do Windows.
+- **Ligar e desligar:** o app grava o CLSID nas propriedades de efeito do microfone (`FxProperties`), mantendo antes os efeitos do driver, e guarda um backup para restaurar. As chaves do Windows recusam escrita até de administradores; o app entra com o privilégio de restauração (como ferramentas de backup), sem mudar permissões.
+- **Configurações:** o APO roda como *LOCAL SERVICE* e não lê a pasta do usuário; o app espelha as configurações em `%ProgramData%\FiltrarRuidos`.

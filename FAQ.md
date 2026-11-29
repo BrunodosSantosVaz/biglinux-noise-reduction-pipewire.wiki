@@ -1,5 +1,30 @@
 # ❓ FAQ
 
+## Filtro direto no microfone
+
+**Preciso instalar o VB-CABLE?**
+Não. O padrão é o filtro direto no microfone, dentro do áudio do próprio Windows. O VB-CABLE só é necessário se o app mostrar ✖ e você escolher o plano B.
+
+**O que é esse "APO"?**
+*Audio Processing Object*: um efeito que o próprio Windows aplica a um dispositivo de áudio, o mesmo mecanismo do Equalizer APO e dos efeitos dos fabricantes (Realtek, Dolby…). O Filtrar ruídos instala o seu e o liga só no microfone que você escolher.
+
+**Por que pede administrador e o som some por alguns segundos?**
+Ligar um efeito num microfone muda a configuração do Windows (registro do dispositivo), e o serviço de áudio precisa reiniciar para carregá-lo.
+
+**Ficou vermelho: "O Windows não carregou o filtro".**
+Alguns drivers não aceitam efeitos de outros programas. Tente **Tentar de novo**; se continuar, use o plano B (cabo virtual), oferecido no próprio cartão.
+
+**Ficou verde, mas um programa ainda recebe a voz sem filtro.**
+Esse programa abre o microfone em modo *bruto* (raw), que pula todos os efeitos do Windows. Nele, use o plano B (cabo virtual).
+
+**E os efeitos que o meu microfone já tinha (ex.: Realtek)?**
+Eles continuam antes do filtro. Ao **Desligar do microfone** ou desinstalar, o app devolve exatamente a configuração de antes (fica um backup em `%ProgramData%\FiltrarRuidos`).
+
+**Cancelamento de eco no modo direto?**
+Ainda não: dentro do microfone o filtro não ouve os alto-falantes. Use fones, ou o modo cabo virtual.
+
+## Cabo virtual (plano B)
+
 **O Discord/Meet não mostra o "CABLE Output".**
 Instale o VB-CABLE como administrador e reinicie o PC. Confira em *Configurações → Sistema → Som*.
 

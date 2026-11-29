@@ -11,7 +11,7 @@ A redução de ruído do microfone do **BigLinux** (DeepFilterNet3, DPDFNet e ca
 | ❓ Deu problema | [[FAQ]] |
 
 ## Em uma frase
-O app pega o seu microfone, limpa a voz com a rede neural do BigLinux e entrega o resultado num **cabo virtual (VB-CABLE)**, que Discord, Meet, OBS e qualquer outro programa enxergam como microfone.
+Como o PipeWire no BigLinux, o filtro roda **direto no seu microfone**, dentro do próprio áudio do Windows (um *APO*): Discord, Meet, OBS e qualquer outro programa recebem a voz limpa **no microfone de sempre**, sem instalar nada de terceiros. Se o driver do microfone não aceitar o filtro, o app avisa e oferece o plano B, um **cabo virtual (VB-CABLE)**.
 
 ## Links
 - ⬇️ [Última versão (instalador)](https://github.com/BrunodosSantosVaz/biglinux-noise-reduction-pipewire-windows/releases/latest)
