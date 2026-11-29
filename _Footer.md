@@ -1,0 +1,1 @@
+Porte não oficial do [Filtrar ruídos do BigLinux](https://github.com/biglinux/biglinux-noise-reduction-pipewire) · GPL-3.0 · [Repositório](https://github.com/BrunodosSantosVaz/biglinux-noise-reduction-pipewire-windows)
